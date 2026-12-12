@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · CACHS 管理平台</title>
+<link rel="icon" href="assets/img/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const C = CACHS, U = UI, { tt, esc, icon } = U;
+  const next = new URLSearchParams(location.search).get('next');
+  function render() {
+    document.title = tt('登录', 'Sign in') + ' · CACHS';
+    document.getElementById('app').innerHTML = `<div class="login-page">
+      <div class="login-art"><span>${U.logoImg()}</span><h1>${tt('社区健康服务<br>数字化管理平台', 'Community Health Services<br>Management Platform')}</h1>
+        <p>${tt('员工、医生与义工共用一个账号：登录后台处理人员、报销、考勤和财务，或直接在手机上提交考勤。', 'One account for staff, doctors and volunteers: manage people, reimbursements, attendance and finance, or log your hours on your phone.')}</p></div>
+      <div class="login-box"><div class="top"><a href="index.html" class="small">← ${tt('返回官网', 'Back to website')}</a>${U.langSwitch()}</div>
+        <h2>${tt('登录', 'Sign in')}</h2><p class="muted" style="margin:0 0 24px">${esc(U.t('orgName'))}</p>
+        <form id="f"><div class="field"><label>${tt('用户名', 'Username')}</label><input class="input" name="u" autocomplete="username" required autofocus></div>
+          <div class="field"><label>${tt('密码', 'Password')}</label><input class="input" type="password" name="p" autocomplete="current-password" required></div>
+          <div class="btns"><button class="btn btn-primary" value="admin">${icon('grid')}${tt('登录后台管理', 'Sign in to admin console')}</button>
+          <button class="btn" value="att">${icon('calendarCheck')}${tt('登录并提交考勤', 'Sign in and log hours')}</button></div></form>
+        <div class="demo-accts"><b>${tt('演示账号（密码均为 demo）', 'Demo accounts (password: demo)')}</b>
+          ${C.db.accounts.map(a => { const p = C.person(a.personId), r = C.db.roles.find(x => x.id === a.roleId); return `<button data-u="${a.username}">${esc(a.username)} · ${esc(C.L(p, 'name'))} · ${esc(C.L(r, 'name'))}${a.active ? '' : tt('（已停用）', ' (disabled)')}</button>`; }).join('')}
+          <p class="muted" style="margin:6px 0 0">${tt('连续输错 5 次会暂停登录 10 分钟。', 'Five wrong passwords in a row pause sign-in for 10 minutes.')} <a href="#" id="reset">${tt('重置演示数据', 'Reset demo data')}</a></p></div></div></div>`;
+  }
+  document.addEventListener('submit', e => {
+    e.preventDefault(); const f = e.target, d = new FormData(f), dest = e.submitter && e.submitter.value === 'att' ? 'attendance.html' : (next || 'admin.html');
+    if (U.attempt(() => C.login(d.get('u'), d.get('p')))) location.href = dest;
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-u]'); if (b) { const f = document.getElementById('f'); f.u.value = b.dataset.u; f.p.value = 'demo'; f.p.focus(); }
+    if (e.target.id === 'reset') { e.preventDefault(); C.reset(); render(); U.toast(tt('演示数据已重置', 'Demo data reset')); }
+  });
+  window.addEventListener('langchange', render);
+  render();
+})();
+</script>
+</body>
+</html>
